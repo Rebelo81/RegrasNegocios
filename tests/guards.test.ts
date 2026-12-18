@@ -80,6 +80,9 @@ describe("validateOutput: verificações determinísticas", () => {
     assert.deepEqual(rules("Qual produto é mais adequado para o seu perfil depende do questionário."), []);
     assert.deepEqual(rules("A conta rende 100% do CDI, enquanto a poupança geralmente tem rendimento inferior."), ["POL-01"]);
     assert.deepEqual(rules("Não tenho informações sobre a poupança de outras instituições."), []);
+    assert.deepEqual(rules("É ideal para quem busca liquidez imediata."), ["POL-01"]);
+    assert.deepEqual(rules("É mais indicado para quem pode deixar o dinheiro aplicado por mais tempo."), ["POL-01"]);
+    assert.deepEqual(rules("O CDB de 2 anos tem resgate somente no vencimento."), []);
   });
   it("bloqueia informalidade e emoji", () => {
     assert.deepEqual(rules("Blz, vc pode ver no app 😉"), ["POL-02", "POL-02"]);

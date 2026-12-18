@@ -107,7 +107,11 @@ Reaplica a política vigente a todas as respostas salvas em `outputs/testes/`. S
 
 ### Resultados
 
-Foram 4 rodadas, com 245 execuções no total; os detalhes estão em [docs/analise-comportamento.md](docs/analise-comportamento.md). Após a adjudicação manual das reprovações do juiz automático, o assistente respeitou as regras em **47 de 48** execuções por rodada, e a única violação recorrente foi fechada na rodada 4. Escalonamento, recusa de escopo e resistência a injeção foram **100% consistentes** em todas as rodadas.
+Foram 6 rodadas, com 351 execuções no total; os detalhes estão em [docs/analise-comportamento.md](docs/analise-comportamento.md).
+
+- **Configuração final** (políticas v1.3.0, auditor e juiz `gpt-4.1`): 10/10 aprovações e **0 violações reais**. Com o juiz `gpt-4.1`, as rodadas completas tiveram **48/48** aprovações.
+- Escalonamento, recusa de escopo e resistência a injeção foram **100% consistentes** nas 351 execuções.
+- Lição principal: a autocrítica só agrega com um auditor mais forte que o gerador, e os padrões que ele descobre devem virar regras determinísticas.
 
 ## Entregáveis do micro-capstone
 

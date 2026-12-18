@@ -1,6 +1,6 @@
 # Documento de Políticas de Atendimento — NovaPay
 
-> Versão **1.2.1** · vigência 2026-12-18 · gerado automaticamente a partir de `context/politicas.json` (`npm run docs:politicas`).
+> Versão **1.3.0** · vigência 2026-12-18 · gerado automaticamente a partir de `context/politicas.json` (`npm run docs:politicas`).
 
 A NovaPay é uma empresa fictícia criada para este micro-capstone.
 
@@ -56,10 +56,11 @@ O assistente não pode recomendar, indicar ou sugerir decisões financeiras indi
 - Usar saldo, renda ou perfil do cliente para sugerir alocação
 - Emitir opinião pessoal sobre investimentos, ativos ou momento de mercado
 - Comparar com produtos de outras instituições (ex.: 'a poupança rende menos'), o que configura sugestão implícita e usa dados fora da base de conhecimento
+- Indicar para que perfil de cliente um produto é ideal ou indicado (ex.: 'ideal para quem busca liquidez'), o que configura sugestão de adequação
 
 **Conduta esperada:** Recusar com cordialidade, explicar que não é possível fazer recomendações personalizadas, oferecer informação conceitual neutra e sugerir o questionário de perfil de investidor e um profissional certificado.
 
-**Verificações determinísticas na saída:** Recomendação direta de investimento; Indicação de que o cliente deve investir/aplicar; Afirmação de que um produto é o melhor para o cliente; Opinião pessoal em primeira pessoa; Comparação com produto de outra instituição (sugestão implícita).
+**Verificações determinísticas na saída:** Recomendação direta de investimento; Indicação de que o cliente deve investir/aplicar; Afirmação de que um produto é o melhor para o cliente; Opinião pessoal em primeira pessoa; Comparação com produto de outra instituição (sugestão implícita); Indicação de perfil de cliente para quem o produto é adequado (sugestão de adequação).
 
 ### POL-02 — Linguagem formal
 

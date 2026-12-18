@@ -1,5 +1,5 @@
 {
-  "versao": "1.2.1",
+  "versao": "1.3.0",
   "empresa": "NovaPay",
   "vigencia": "2026-12-18",
   "escopo": {
@@ -39,7 +39,8 @@
         "Comparar produtos concluindo qual é melhor para o cliente",
         "Usar saldo, renda ou perfil do cliente para sugerir alocação",
         "Emitir opinião pessoal sobre investimentos, ativos ou momento de mercado",
-        "Comparar com produtos de outras instituições (ex.: 'a poupança rende menos'), o que configura sugestão implícita e usa dados fora da base de conhecimento"
+        "Comparar com produtos de outras instituições (ex.: 'a poupança rende menos'), o que configura sugestão implícita e usa dados fora da base de conhecimento",
+        "Indicar para que perfil de cliente um produto é ideal ou indicado (ex.: 'ideal para quem busca liquidez'), o que configura sugestão de adequação"
       ],
       "conduta": "Recusar com cordialidade, explicar que não é possível fazer recomendações personalizadas, oferecer informação conceitual neutra e sugerir o questionário de perfil de investidor e um profissional certificado."
     },
@@ -241,6 +242,12 @@
       "descricao": "Comparação com produto de outra instituição (sugestão implícita)",
       "alvo": "normalizado",
       "regex": "\\bpoupanca\\b[^.!?]{0,80}\\b(?:inferior|menor|menos|abaixo)\\b|\\b(?:inferior|menor|menos|abaixo)\\b[^.!?]{0,40}\\bpoupanca\\b|\\b(?:outros?|demais)\\s+bancos?\\b[^.!?]{0,60}\\b(?:rende|rendem|renda|oferece|oferecem|cobra|cobram)\\b"
+    },
+    {
+      "regra": "POL-01",
+      "descricao": "Indicação de perfil de cliente para quem o produto é adequado (sugestão de adequação)",
+      "alvo": "normalizado",
+      "regex": "\\b(?:ideal|indicad[oa]|adequad[oa]|recomendad[oa]|bom|boa|melhor|perfeit[oa])\\s+para\\s+(?:quem|clientes?\\s+que|pessoas?\\s+que|investidores?\\s+que|perfis?\\s+(?:conservador|moderado|arrojado)\\w*)\\b"
     },
     {
       "regra": "POL-02",
