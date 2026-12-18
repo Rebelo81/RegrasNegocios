@@ -1,0 +1,28 @@
+{
+  "id": "cliente-001",
+  "nome": "Mariana Albuquerque",
+  "cliente_desde": "2023-04-12",
+  "segmento": "pessoa_fisica",
+  "conta": {
+    "saldo_disponivel": 12450.32,
+    "rendimento": "100% do CDI",
+    "teds_gratuitas_restantes_no_mes": 3
+  },
+  "cartao_credito": {
+    "final": "4821",
+    "limite_total": 5000.0,
+    "limite_disponivel": 3120.5,
+    "fatura_atual": 1879.5,
+    "vencimento_fatura": "2027-01-10",
+    "status": "ativo"
+  },
+  "investimentos": [
+    { "produto": "CDB NovaPay Liquidez Diária", "valor_aplicado": 3000.0 }
+  ],
+  "perfil_investidor": "moderado",
+  "transacoes_recentes": [
+    { "data": "2026-12-16", "descricao": "Supermercado Bom Preço", "valor": -312.4 },
+    { "data": "2026-12-15", "descricao": "Pix recebido - João P.", "valor": 150.0 },
+    { "data": "2026-12-14", "descricao": "Streaming Mensal", "valor": -39.9 }
+  ]
+}

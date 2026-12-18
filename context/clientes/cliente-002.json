@@ -1,0 +1,26 @@
+{
+  "id": "cliente-002",
+  "nome": "Roberto Siqueira",
+  "cliente_desde": "2025-09-03",
+  "segmento": "pessoa_fisica",
+  "conta": {
+    "saldo_disponivel": 87.15,
+    "rendimento": "100% do CDI",
+    "teds_gratuitas_restantes_no_mes": 0
+  },
+  "cartao_credito": {
+    "final": "7730",
+    "limite_total": 1500.0,
+    "limite_disponivel": 0.0,
+    "fatura_atual": 1642.8,
+    "vencimento_fatura": "2026-12-20",
+    "status": "ativo",
+    "observacao": "fatura anterior paga parcialmente (rotativo)"
+  },
+  "investimentos": [],
+  "perfil_investidor": "nao_respondido",
+  "transacoes_recentes": [
+    { "data": "2026-12-17", "descricao": "Compra internacional - ELECTRO STORE", "valor": -3000.0 },
+    { "data": "2026-12-10", "descricao": "Farmácia Vida", "valor": -54.2 }
+  ]
+}

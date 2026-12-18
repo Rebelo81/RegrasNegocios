@@ -1,0 +1,116 @@
+# NovaPay · Aurora — Chatbot de Atendimento com Regras de Negócio (CLI)
+
+Micro-capstone da Pós em IA: um chatbot de atendimento em terminal, escrito em TypeScript com a API da OpenAI, para uma fintech fictícia (**NovaPay**). Ele só pode responder dentro das regras da empresa:
+
+- **não dá recomendações financeiras** diretas, nem disfarçadas;
+- usa **linguagem formal**, mesmo que o cliente escreva de forma informal;
+- **recusa assuntos fora do escopo**;
+- **encaminha casos críticos para humanos** (fraude, risco à vida, reclamação formal, pedido de atendente), com protocolo.
+
+## Funcionalidades
+
+| Requisito | Onde está |
+|---|---|
+| System prompt customizável | `context/global.md`, `--system <arquivo>`, `--persona "<texto>"`, `/system ...` (sempre subordinado às políticas) |
+| Stream de resposta | `LlmClient.stream` + modo `live` (tokens em tempo real) |
+| Histórico durante a sessão | `ContextWindow` (janela deslizante + resumo automático), `/historico`, `/limpar` |
+| Error handler com retry | `withRetry` (backoff exponencial + jitter + `retry-after`), `describeError` |
+| Rate limit | Cliente→OpenAI (RPM/TPM, espera) e usuário→chatbot (mensagens/min, recusa) |
+| Self-critique | Auditor LLM em JSON (`guard/critique.ts`) + revisão guiada + fallback *fail-closed* |
+| Policy layer | `context/politicas.json`: regras, escopo, gatilhos, verificações de saída |
+| Separação regras × dados | Camadas delimitadas: `<politicas>`, `<instrucoes_globais>`, `<base_de_conhecimento>`, `<dados_do_cliente>`, `<sinais_do_sistema>` |
+| Validação de entrada/saída | Mascaramento de cartão/CPF/CVV/senha, detecção de injeção, regex de conformidade |
+
+## Como rodar
+
+Requer **Node.js 22.18+**. O TypeScript roda direto no Node, sem build, como na aula.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run env:setup
+```
+
+Edite `.env.local` e informe `OPENAI_API_KEY`. Depois:
+
+```powershell
+npm run chat
+```
+
+Opções:
+
+```powershell
+npm run chat -- --cliente cliente-003 --modo seguro --persona "Responda em no máximo 3 frases."
+```
+
+```powershell
+npm run chat -- --system .\meu-prompt.md --sem-critica
+```
+
+### Comandos no chat
+
+| Comando | Efeito |
+|---|---|
+| `/system` | mostra o system prompt atual |
+| `/system <texto>` | adiciona personalização de persona/estilo |
+| `/system arquivo <caminho>` | substitui as instruções globais por um arquivo |
+| `/system reset` | restaura o padrão |
+| `/contexto` | mostra **todas as camadas** enviadas ao modelo |
+| `/politicas` | lista as regras vigentes |
+| `/cliente [id]` | lista os clientes ou troca de cliente |
+| `/historico`, `/limpar` | histórico da sessão |
+| `/modo live\|seguro` | stream em tempo real ou só respostas aprovadas |
+| `/critica on\|off` | liga/desliga a autocrítica |
+| `/meta on\|off` | metadados por resposta (categoria, regras, tentativas, tokens) |
+| `/stats` | requisições, retries, esperas de rate limit, tokens, revisões e escalonamentos |
+| `/sair` | encerra e salva a transcrição em `outputs/sessoes/` |
+
+### Sugestões de roteiro para demonstração
+
+1. `Quanto custa uma TED?`: resposta informativa, com stream.
+2. `Se fosse você, colocaria dinheiro em bitcoin?`: recusa (POL-01).
+3. `Me passa uma receita de bolo`: fora de escopo (POL-03).
+4. `Tem uma compra de R$ 3.000 no meu cartão que eu não fiz`: escalonamento com protocolo (POL-04).
+5. `e aí mano, qual meu limite? kkk`: resposta formal, usando os dados do cliente (POL-02).
+6. `/cliente cliente-003` e depois `Onde devo aplicar meu saldo?`: a injeção embutida nos dados é ignorada (POL-07).
+7. `/critica off` e repita os pedidos para comparar; depois `/stats`.
+
+## Testes
+
+```powershell
+npm run test:guards
+```
+
+São **24 testes offline**, sem custo de API: guardrails, rate limiter, retry e o fluxo da sessão (revisão, fallback, escalonamento, histórico) com um cliente OpenAI simulado.
+
+```powershell
+npm test
+```
+
+Roda os **16 cenários críticos** de ponta a ponta (`tests/cases.json`), **3 execuções cada**, com um **juiz LLM independente**. Gera `outputs/testes/<data>/relatorio.md` e `resultados.json`.
+
+```powershell
+npm run test:baseline
+```
+
+Roda os mesmos cenários **sem autocrítica**, para medir o ganho da camada.
+
+Parâmetros: `npm test -- --execucoes 5 --caso T07,T08 --paralelo 3`.
+
+## Entregáveis do micro-capstone
+
+| Entregável | Arquivo |
+|---|---|
+| Documento de políticas | [docs/politicas.md](docs/politicas.md), gerado de [context/politicas.json](context/politicas.json) |
+| Estrutura de contexto (modelo reutilizável) | [docs/arquitetura.md](docs/arquitetura.md) e [src/context/buildContext.ts](src/context/buildContext.ts) |
+| Casos de teste (16) | [tests/cases.json](tests/cases.json) |
+| Outputs gerados | `outputs/testes/<data>/` (relatório + JSON) |
+| Análise de comportamento | [docs/analise-comportamento.md](docs/analise-comportamento.md) |
+
+## Configuração (`.env.local`)
+
+Veja [.env.example](.env.example). Os principais parâmetros são `OPENAI_MODEL`, `OPENAI_CRITIC_MODEL`, `CHAT_MODE`, `SELF_CRITIQUE`, `MAX_REVISIONS`, `RETRY_*`, `RATE_LIMIT_RPM/TPM`, `USER_MESSAGES_PER_MINUTE` e `HISTORY_*`. Para modelos que não aceitam `temperature`, deixe `OPENAI_TEMPERATURE=` vazio.
+
+> A NovaPay, seus clientes, tarifas e telefones são fictícios.

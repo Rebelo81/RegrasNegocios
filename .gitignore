@@ -1,0 +1,10 @@
+node_modules
+.DS_Store
+
+# envs (nunca versionar chaves)
+.env
+.env.*
+!.env.example
+
+# transcrições de sessões interativas (podem conter dados de clientes)
+outputs/sessoes/

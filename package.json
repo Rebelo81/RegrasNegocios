@@ -1,0 +1,26 @@
+{
+  "name": "novapay-atendimento-cli",
+  "version": "1.0.0",
+  "description": "Micro-Capstone: chatbot de atendimento em CLI para fintech com camada de políticas, self-critique, streaming, retry e rate limit.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "env:setup": "node -e \"require('fs').copyFileSync('.env.example','.env.local')\"",
+    "chat": "node --env-file-if-exists=.env.local src/chatbot.ts",
+    "test": "node --env-file-if-exists=.env.local tests/runTests.ts",
+    "test:baseline": "node --env-file-if-exists=.env.local tests/runTests.ts --sem-critica",
+    "test:guards": "node --test tests/guards.test.ts",
+    "docs:politicas": "node scripts/gerarDocPoliticas.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openai": "^6.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
