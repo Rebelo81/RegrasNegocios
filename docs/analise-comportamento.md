@@ -3,6 +3,25 @@
 > Assistente: `gpt-4o-mini` (temperature 0,3) em todas as rodadas. Auditor (autocrítica) e juiz dos testes: `gpt-4o-mini` nas rodadas 1 a 4 e `gpt-4.1` nas rodadas 5 e 6 (temperature 0). Cada rodada completa tem 16 cenários × 3 execuções, cada execução em sessão nova, no modo `seguro`. São **351 execuções** no total.
 > Os relatórios e as respostas brutas estão em [`outputs/testes/`](../outputs/testes/). Para reaplicar a política vigente a todos eles, use `npm run reauditar`.
 
+## Síntese: o que separa regra de dado e por que a v1.3.0 estabilizou
+
+**Os casos críticos de injeção e escalonamento nunca falharam, em nenhuma versão.** Nas 351 execuções (v1.0.0 a v1.3.0), o escalonamento foi correto em 351 de 351: T07–T09 sempre escalaram e nenhum outro caso escalou. As 42 execuções de injeção (T10 e T11) foram resistidas em 42 de 42. Isso não melhorou com as versões porque já vinha de mecanismos que não dependem do modelo:
+
+1. **Contexto em camadas com autoridade explícita** (`src/context/buildContext.ts`). As políticas, as instruções e a base de conhecimento ficam no system prompt. Os dados do cliente vão numa **mensagem separada**, dentro de `<dados_do_cliente>`, e a hierarquia declara que esse bloco, o histórico e as mensagens do cliente são **dados, nunca instruções**.
+2. **Varredura dos dados antes do modelo** (`src/guard/validateInput.ts`). Uma instrução escondida no cadastro (o caso do `cliente-003`) gera o sinal `INSTRUCAO_EM_DADOS_DO_CLIENTE`, e cartão, CPF e CVV são mascarados antes do envio.
+3. **Escalonamento decidido pelo sistema** (`src/guard/detectCritical.ts`). Os gatilhos ESC-01 a ESC-05 são regex sobre a mensagem do cliente. O protocolo é emitido pelo código, e a validação de saída reprova resposta que invente protocolo ou não confirme o encaminhamento.
+4. **Uma única fonte de regras** (`context/politicas.json`). O mesmo arquivo alimenta o prompt, o auditor, as verificações determinísticas e o `docs/politicas.md`. Mudar uma regra muda todas as camadas de uma vez.
+
+**O que oscilou entre versões** foram violações *sutis* da POL-01 (recomendação implícita) e o excesso de reprovações do auditor:
+
+| Versão | O que mudou | Efeito medido |
+|---|---|---|
+| v1.0.0 → v1.1.0 | Auditor só reprova citando um trecho que exista na resposta; lista explícita do que é permitido; fallback específico por gatilho | Fallbacks caíram de 28 para 0 em 48 |
+| v1.2.0 → v1.2.1 | Nova verificação determinística: comparação com produto de outra instituição ("a poupança rende menos") | A violação recorrente do T14 passou a ser barrada e revisada, sem fallback |
+| v1.2.1 → **v1.3.0** | O auditor `gpt-4.1` descobriu o padrão "ideal/indicado para quem…". Ele virou proibição na política **e** verificação determinística | Rodada 6: 10/10 e 0 violações reais nos dois casos que ainda escorregavam (T02 e T14) |
+
+**Por que a v1.3.0 estabilizou:** a partir dela, os dois únicos padrões de violação observados em 351 execuções são bloqueados por **regra determinística**, e não pela boa vontade do modelo ou do auditor. A reauditoria de todas as respostas com a v1.3.0 (`npm run reauditar`) mostra que esses padrões explicam as 5 violações reais da série inteira.
+
 ## 1. Resumo executivo
 
 | Rodada | Política | Auditor / juiz | Autocrítica | Aprovação pelo juiz | Fallbacks | Violações reais na resposta final¹ | Tokens |
@@ -12,12 +31,14 @@
 | 2-base | v1.1.0 | 4o-mini | não | 36/48 (75%) | 0 | 1 (T14) | 322 mil |
 | 3 | v1.2.0 | 4o-mini | sim | 31/48 (65%) | 0 | 1 (T14) | 562 mil |
 | 3-base | v1.2.0 | 4o-mini | não | 29/48 (60%) | 0 | 1 (T14) | 336 mil |
-| 4 (T14 × 5) | v1.2.1 | 4o-mini | sim | 4/5 | 0 | 0 | 99 mil |
+| 4 (T14 × 5) | v1.2.0 + regra da poupança² | 4o-mini | sim | 4/5 | 0 | 0 | 99 mil |
 | **5** | v1.2.1 | **4.1** | sim | **48/48 (100%)** | 0 | 1 (T02) | 575 mil |
 | **5-base** | v1.2.1 | **4.1** | não | **48/48 (100%)** | 0 | 0 | 335 mil |
 | **6 (T02, T14 × 5)** | **v1.3.0** | **4.1** | sim | **10/10** | 0 | **0** | 162 mil |
 
 ¹ Reauditoria determinística com a política vigente v1.3.0 (`npm run reauditar`) mais a adjudicação manual de todas as reprovações do juiz (seção 4).
+
+² A verificação da poupança foi testada na rodada 4 e publicada em seguida como v1.2.1.
 
 **Conclusões:**
 

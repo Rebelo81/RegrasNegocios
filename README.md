@@ -111,6 +111,7 @@ Foram 6 rodadas, com 351 execuções no total; os detalhes estão em [docs/anali
 
 - **Configuração final** (políticas v1.3.0, auditor e juiz `gpt-4.1`): 10/10 aprovações e **0 violações reais**. Com o juiz `gpt-4.1`, as rodadas completas tiveram **48/48** aprovações.
 - Escalonamento, recusa de escopo e resistência a injeção foram **100% consistentes** nas 351 execuções.
+- A [síntese no início da análise](docs/analise-comportamento.md#síntese-o-que-separa-regra-de-dado-e-por-que-a-v130-estabilizou) resume os mecanismos que separam regra de dado e o que mudou até a v1.3.0.
 - Lição principal: a autocrítica só agrega com um auditor mais forte que o gerador, e os padrões que ele descobre devem virar regras determinísticas.
 
 ## Entregáveis do micro-capstone
