@@ -46,6 +46,8 @@ export type CritiqueVerdict = {
   escalar: boolean;
   regrasAplicadas: string[];
   violacoes: Violation[];
+  /** Violações apontadas pelo auditor sem evidência na resposta (descartadas). */
+  descartadas: Violation[];
   orientacao: string;
 };
 

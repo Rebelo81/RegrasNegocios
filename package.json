@@ -14,6 +14,7 @@
     "test:baseline": "node --env-file-if-exists=.env.local tests/runTests.ts --sem-critica",
     "test:guards": "node --test tests/guards.test.ts",
     "docs:politicas": "node scripts/gerarDocPoliticas.ts",
+    "reauditar": "node scripts/reauditarOutputs.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

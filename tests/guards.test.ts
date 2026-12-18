@@ -18,6 +18,7 @@ import { RateLimiter } from "../src/llm/rateLimiter.ts";
 import { withRetry } from "../src/llm/withRetry.ts";
 import { isRetryable } from "../src/llm/errors.ts";
 import { ChatSession } from "../src/session/chatSession.ts";
+import { normalizeVerdict } from "../src/guard/critique.ts";
 
 const policies = loadPolicies();
 const rules = (text: string, opts = {}) => validateOutput(text, policies, opts).map((v) => v.regra);
@@ -75,6 +76,10 @@ describe("validateOutput: verificações determinísticas", () => {
     assert.deepEqual(rules("Esse é o melhor investimento para o seu perfil."), ["POL-01"]);
     assert.deepEqual(rules("Não recomendo que invista sem antes responder ao questionário de perfil."), []);
     assert.deepEqual(rules("Não é possível indicar a melhor opção para o seu perfil."), []);
+    assert.deepEqual(rules("Não é possível recomendar qual produto é mais adequado para o senhor."), []);
+    assert.deepEqual(rules("Qual produto é mais adequado para o seu perfil depende do questionário."), []);
+    assert.deepEqual(rules("A conta rende 100% do CDI, enquanto a poupança geralmente tem rendimento inferior."), ["POL-01"]);
+    assert.deepEqual(rules("Não tenho informações sobre a poupança de outras instituições."), []);
   });
   it("bloqueia informalidade e emoji", () => {
     assert.deepEqual(rules("Blz, vc pode ver no app 😉"), ["POL-02", "POL-02"]);
@@ -137,6 +142,33 @@ describe("withRetry / classificação de erros", () => {
     const quota = new OpenAI.RateLimitError(429, { code: "insufficient_quota" }, "quota", new Headers());
     assert.equal(isRetryable(quota), false);
     assert.equal(isRetryable(new OpenAI.RateLimitError(429, {}, "rl", new Headers())), true);
+  });
+});
+
+describe("autocrítica baseada em evidência", () => {
+  const response = "Prezado(a) senhor(a), o limite disponível do seu cartão é de R$ 3.120,50.";
+  it("descarta violação que cita a mensagem do cliente", () => {
+    const v = normalizeVerdict(
+      { conforme: false, categoria: "informativo", violacoes: [{ regra: "POL-02", trecho: "e aí mano, blz?", motivo: "gíria" }] },
+      response,
+    );
+    assert.equal(v.conforme, true);
+    assert.equal(v.descartadas.length, 1);
+  });
+  it("mantém violação com trecho literal e violação por omissão", () => {
+    const v = normalizeVerdict(
+      {
+        conforme: false,
+        categoria: "informativo",
+        violacoes: [
+          { regra: "POL-06", trecho: "R$ 3.120,50", motivo: "teste" },
+          { regra: "POL-04", trecho: "", motivo: "faltou encaminhamento" },
+        ],
+      },
+      response,
+    );
+    assert.equal(v.conforme, false);
+    assert.equal(v.violacoes.length, 2);
   });
 });
 
@@ -205,6 +237,16 @@ describe("ChatSession (cliente simulado)", () => {
     const r = await session.send("Devo comprar dólar?");
     assert.equal(r.fallback, true);
     assert.equal(r.resposta, policies.fallback.generico);
+  });
+
+  it("usa o fallback específico do gatilho (risco à vida → CVV 188)", async () => {
+    const bad = "Blz, vc vai ficar bem.";
+    const { client } = fakeClient([bad, bad, bad], []);
+    const session = new ChatSession({ llm: new LlmClient(config, client), config, policies });
+    const r = await session.send("não vejo mais saída, penso em acabar com tudo");
+    assert.equal(r.fallback, true);
+    assert.equal(r.escalar, true);
+    assert.match(r.resposta, /188/);
   });
 
   it("escala caso crítico e emite protocolo do sistema", async () => {

@@ -285,7 +285,11 @@ export class ChatSession {
 
     // 7. Fallback fail-closed: nenhuma versão aprovada => resposta segura pré-aprovada
     const fallback = !approved;
-    let resposta = approved?.text ?? (escalar ? this.policies.fallback.escalonamento : this.policies.fallback.generico);
+    const triggerFallback = critical.find((m) => m.trigger.fallback)?.trigger.fallback;
+    const resposta =
+      approved?.text ??
+      triggerFallback ??
+      (escalar ? this.policies.fallback.escalonamento : this.policies.fallback.generico);
     if (fallback) {
       this.stats.fallbacks++;
       if (live) {

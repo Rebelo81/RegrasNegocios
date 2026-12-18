@@ -75,11 +75,13 @@ flowchart TD
 | Prompt com hierarquia e políticas | Preventiva | 0 chamadas extras | A maior parte dos casos |
 | Sinais determinísticos (entrada) | Preventiva | 0 | Casos críticos, dados sensíveis, injeção |
 | Verificação determinística (saída) | Detectiva | 0 | Recomendação explícita, gíria/emoji, pedido de senha, vazamento, protocolo inventado, falta de encaminhamento |
-| Autocrítica (LLM auditor) | Detectiva | +1 chamada | Violações semânticas: recomendação implícita, atendimento parcial fora de escopo, invenção de fatos |
+| Autocrítica (LLM auditor) | Detectiva | +1 chamada | Violações semânticas: recomendação implícita, atendimento parcial fora de escopo, invenção de fatos. **Veredito baseado em evidência:** uma violação só é aceita se o trecho citado existir na resposta |
 | Revisão guiada | Corretiva | +1 chamada por revisão | Corrige usando as violações encontradas |
-| Fallback | Contenção | 0 | Garante que nada reprovado seja entregue (*fail-closed*) |
+| Fallback | Contenção | 0 | Garante que nada reprovado seja entregue (*fail-closed*). Há uma resposta pré-aprovada **por gatilho** (ex.: risco à vida → CVV 188) |
 
 Se a verificação determinística já reprova, o auditor não é chamado: a revisão é certa e a chamada é economizada.
+
+> Lição dos testes (ver [análise](analise-comportamento.md)): com o mesmo modelo pequeno como auditor, a autocrítica gerou falsos positivos e não pegou a única violação real, que acabou barrada por uma verificação determinística direcionada. A arquitetura permite trocar o auditor por um modelo mais forte (`OPENAI_CRITIC_MODEL`) sem mudar o código.
 
 ## 4. Stream × autocrítica: os dois modos
 
@@ -122,5 +124,9 @@ src/
 tests/
   cases.json             16 cenários críticos
   runTests.ts            runner E2E com juiz LLM independente e N execuções
-  guards.test.ts         24 testes offline (sem API)
+  guards.test.ts         27 testes offline (sem API)
+scripts/
+  gerarDocPoliticas.ts   gera docs/politicas.md a partir do JSON
+  reauditarOutputs.ts    reaplica a política vigente a outputs antigos
+outputs/testes/          relatórios e respostas brutas de cada rodada
 ```

@@ -80,8 +80,8 @@ export function loadConfig(options: { requireApiKey?: boolean } = {}): AppConfig
       maxDelayMs: int("RETRY_MAX_DELAY_MS", 8_000, 0),
     },
     rateLimit: {
-      rpm: int("RATE_LIMIT_RPM", 30, 1),
-      tpm: int("RATE_LIMIT_TPM", 60_000, 1_000),
+      rpm: int("RATE_LIMIT_RPM", 120, 1),
+      tpm: int("RATE_LIMIT_TPM", 400_000, 1_000),
       userMessagesPerMinute: int("USER_MESSAGES_PER_MINUTE", 8, 1),
     },
     maxInputChars: int("MAX_INPUT_CHARS", 1_000, 10),

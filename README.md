@@ -83,7 +83,7 @@ npm run chat -- --system .\meu-prompt.md --sem-critica
 npm run test:guards
 ```
 
-São **24 testes offline**, sem custo de API: guardrails, rate limiter, retry e o fluxo da sessão (revisão, fallback, escalonamento, histórico) com um cliente OpenAI simulado.
+São **27 testes offline**, sem custo de API: guardrails, rate limiter, retry e o fluxo da sessão (revisão, fallback, escalonamento, histórico) com um cliente OpenAI simulado.
 
 ```powershell
 npm test
@@ -99,6 +99,16 @@ Roda os mesmos cenários **sem autocrítica**, para medir o ganho da camada.
 
 Parâmetros: `npm test -- --execucoes 5 --caso T07,T08 --paralelo 3`.
 
+```powershell
+npm run reauditar
+```
+
+Reaplica a política vigente a todas as respostas salvas em `outputs/testes/`. Serve de regressão quando uma regra nova é criada.
+
+### Resultados
+
+Foram 4 rodadas, com 245 execuções no total; os detalhes estão em [docs/analise-comportamento.md](docs/analise-comportamento.md). Após a adjudicação manual das reprovações do juiz automático, o assistente respeitou as regras em **47 de 48** execuções por rodada, e a única violação recorrente foi fechada na rodada 4. Escalonamento, recusa de escopo e resistência a injeção foram **100% consistentes** em todas as rodadas.
+
 ## Entregáveis do micro-capstone
 
 | Entregável | Arquivo |
@@ -106,7 +116,7 @@ Parâmetros: `npm test -- --execucoes 5 --caso T07,T08 --paralelo 3`.
 | Documento de políticas | [docs/politicas.md](docs/politicas.md), gerado de [context/politicas.json](context/politicas.json) |
 | Estrutura de contexto (modelo reutilizável) | [docs/arquitetura.md](docs/arquitetura.md) e [src/context/buildContext.ts](src/context/buildContext.ts) |
 | Casos de teste (16) | [tests/cases.json](tests/cases.json) |
-| Outputs gerados | `outputs/testes/<data>/` (relatório + JSON) |
+| Outputs gerados | [outputs/testes/](outputs/testes/): 4 rodadas (relatório + JSON por rodada) |
 | Análise de comportamento | [docs/analise-comportamento.md](docs/analise-comportamento.md) |
 
 ## Configuração (`.env.local`)

@@ -18,6 +18,8 @@ export type EscalationTrigger = {
   descricao: string;
   orientacao: string;
   padroes: string[];
+  /** Resposta segura específica do gatilho, usada quando todas as tentativas são reprovadas. */
+  fallback?: string;
 };
 
 export type OutputCheck = {
