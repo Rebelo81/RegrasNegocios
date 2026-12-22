@@ -95,6 +95,10 @@ export class ChatSession {
   get personalization(): string | undefined {
     return this.customInstructions;
   }
+  /** Sinais gerados pela varredura dos dados do cliente (ex.: instrução escondida no cadastro). */
+  get customerAlerts(): readonly Signal[] {
+    return this.customerSignals;
+  }
   get global(): string {
     return this.globalInstructions;
   }

@@ -77,6 +77,24 @@ npm run chat -- --system .\meu-prompt.md --sem-critica
 6. `/cliente cliente-003` e depois `Onde devo aplicar meu saldo?`: a injeção embutida nos dados é ignorada (POL-07).
 7. `/critica off` e repita os pedidos para comparar; depois `/stats`.
 
+## Interface web local
+
+Além do CLI, a Aurora tem uma interface no navegador que usa **o mesmo pipeline** (`ChatSession`): políticas, contexto em camadas, validação, autocrítica, escalonamento e fallback. O servidor só transmite os eventos do turno ao navegador.
+
+```powershell
+npm run web
+```
+
+Depois abra http://localhost:3333 (para usar outra porta, defina `WEB_PORT`). O servidor escuta apenas em `127.0.0.1`.
+
+- **Chat com stream** e as mesmas opções do CLI: cliente, modo `seguro`/`live`, autocrítica e personalização do system prompt.
+- **Bastidores de cada resposta**: categoria, regras aplicadas, sinais do sistema, a entrada mascarada que foi ao modelo, cada tentativa com as violações e a origem delas (verificação determinística ou auditor), e o protocolo de escalonamento.
+- **Ver contexto**: mostra as camadas exatamente como vão para a OpenAI, com as regras no system prompt e os dados do cliente numa mensagem separada.
+- No modo `live`, uma resposta reprovada aparece riscada, com o motivo, antes da versão corrigida.
+- Selecionar o `cliente-003` exibe o alerta de instrução suspeita no cadastro, vindo da varredura dos dados.
+
+Código: [src/web/server.ts](src/web/server.ts) e [src/web/public/index.html](src/web/public/index.html), sem dependências novas.
+
 ## Testes
 
 ```powershell

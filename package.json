@@ -10,6 +10,7 @@
   "scripts": {
     "env:setup": "node -e \"require('fs').copyFileSync('.env.example','.env.local')\"",
     "chat": "node --env-file-if-exists=.env.local src/chatbot.ts",
+    "web": "node --env-file-if-exists=.env.local src/web/server.ts",
     "test": "node --env-file-if-exists=.env.local tests/runTests.ts",
     "test:baseline": "node --env-file-if-exists=.env.local tests/runTests.ts --sem-critica",
     "test:guards": "node --test tests/guards.test.ts",

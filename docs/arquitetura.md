@@ -121,6 +121,8 @@ src/
   guard/                 validateInput · detectCritical · validateOutput · critique
   llm/                   llmClient (stream/json) · withRetry · rateLimiter · errors
   session/chatSession.ts orquestração do turno (independente de terminal)
+  web/server.ts          interface web local (HTTP + NDJSON) sobre a mesma ChatSession
+  web/public/index.html  página de chat com painel de bastidores e visão do contexto
 tests/
   cases.json             16 cenários críticos
   runTests.ts            runner E2E com juiz LLM independente e N execuções
