@@ -1,0 +1,34 @@
+# Blueprint do Render para a interface web da Aurora.
+# Em modo público, o servidor só inicia com ACCESS_PASSWORD definida (mínimo 8 caracteres).
+# OPENAI_API_KEY e ACCESS_PASSWORD são preenchidas no painel do Render (sync: false), nunca no repositório.
+services:
+  - type: web
+    name: aurora-novapay
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: npm run web
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: PUBLIC_MODE
+        value: "1"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ACCESS_PASSWORD
+        sync: false
+      - key: DAILY_MESSAGE_LIMIT
+        value: "200"
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_CRITIC_MODEL
+        value: gpt-4o-mini
+      - key: CHAT_MODE
+        value: seguro
+      - key: SELF_CRITIQUE
+        value: "on"
+      - key: USER_MESSAGES_PER_MINUTE
+        value: "8"

@@ -95,6 +95,23 @@ Depois abra http://localhost:3333 (para usar outra porta, defina `WEB_PORT`). O 
 
 Código: [src/web/server.ts](src/web/server.ts) e [src/web/public/index.html](src/web/public/index.html), sem dependências novas.
 
+### Publicar no Render (com senha)
+
+O repositório tem um blueprint [render.yaml](render.yaml). Em modo público, o servidor escuta em `0.0.0.0`, **exige senha** e aplica um **limite diário de mensagens**, porque cada mensagem consome a chave da OpenAI de quem publicou. Sem `ACCESS_PASSWORD` (mínimo de 8 caracteres), o servidor se recusa a iniciar.
+
+1. No Render, escolha **New → Blueprint** e conecte este repositório.
+2. Preencha no painel as duas variáveis secretas: `OPENAI_API_KEY` e `ACCESS_PASSWORD`. Elas nunca vão para o repositório.
+3. Ao abrir o endereço `https://<serviço>.onrender.com`, o navegador pede usuário e senha: qualquer usuário serve, e a senha é a `ACCESS_PASSWORD`.
+
+| Variável | Padrão no modo público | Função |
+|---|---|---|
+| `ACCESS_PASSWORD` | obrigatória | senha de acesso (HTTP Basic) |
+| `DAILY_MESSAGE_LIMIT` | `200` | mensagens por dia em todo o serviço (`0` desliga) |
+| `USER_MESSAGES_PER_MINUTE` | `8` | mensagens por minuto em cada sessão |
+| `PUBLIC_MODE` | `1` | ativa o modo público (o Render também é detectado pela variável `RENDER`) |
+
+`GET /healthz` responde sem senha, para o health check do provedor. No plano gratuito, o serviço hiberna depois de alguns minutos sem uso: a primeira visita seguinte leva cerca de um minuto, e as conversas em andamento são perdidas.
+
 ## Testes
 
 ```powershell

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
@@ -18,16 +19,26 @@ import type { Mode } from "../types.ts";
  * validação, autocrítica, escalonamento e fallback. O servidor só traduz os eventos do turno
  * (TurnSink) em linhas NDJSON transmitidas ao navegador.
  *
- * Escuta apenas em 127.0.0.1: não é exposto à rede.
+ * Modo local (padrão): escuta apenas em 127.0.0.1, sem senha.
+ * Modo público (Render ou PUBLIC_MODE=1): escuta em 0.0.0.0 e EXIGE senha (ACCESS_PASSWORD),
+ * com limite diário de mensagens, porque cada mensagem consome a chave da OpenAI do dono.
  */
 
-const HOST = "127.0.0.1";
+const PUBLIC = process.env.PUBLIC_MODE === "1" || process.env.RENDER === "true";
+const HOST = process.env.BIND_HOST ?? (PUBLIC ? "0.0.0.0" : "127.0.0.1");
 const PORT = Number(process.env.WEB_PORT ?? process.env.PORT ?? 3333);
+const ACCESS_PASSWORD = process.env.ACCESS_PASSWORD ?? "";
+const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT ?? (PUBLIC ? 200 : 0)); // 0 = sem limite
 const PAGE = join(dirname(fileURLToPath(import.meta.url)), "public", "index.html");
 const MAX_BODY = 16_000;
 const MAX_SESSIONS = 50;
 
 type WebSession = { chat: ChatSession; limiter: RateLimiter; busy: boolean; lastUsed: number };
+
+if (PUBLIC && ACCESS_PASSWORD.length < 8) {
+  console.error("✖ Modo público exige ACCESS_PASSWORD com pelo menos 8 caracteres. O servidor não foi iniciado.");
+  process.exit(1);
+}
 
 let config: AppConfig;
 let policies: PolicySet;
@@ -44,6 +55,35 @@ try {
 }
 
 const sessions = new Map<string, WebSession>();
+
+// ── Controle de acesso e de custo ────────────────────────────────────────────
+const digest = (text: string) => createHash("sha256").update(text, "utf8").digest();
+const PASSWORD_DIGEST = digest(ACCESS_PASSWORD);
+
+/** HTTP Basic: qualquer usuário, senha = ACCESS_PASSWORD. Comparação em tempo constante. */
+function authorized(req: IncomingMessage): boolean {
+  if (!ACCESS_PASSWORD) return true;
+  const header = req.headers.authorization ?? "";
+  if (!header.startsWith("Basic ")) return false;
+  const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+  const password = decoded.slice(decoded.indexOf(":") + 1);
+  return timingSafeEqual(digest(password), PASSWORD_DIGEST);
+}
+
+const usage = { day: "", messages: 0 };
+/** Limite diário global de mensagens (protege a conta da OpenAI em modo público). */
+function consumeDailyQuota(): void {
+  if (!DAILY_LIMIT) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (usage.day !== today) {
+    usage.day = today;
+    usage.messages = 0;
+  }
+  if (usage.messages >= DAILY_LIMIT) {
+    throw new HttpError(429, `Limite diário de ${DAILY_LIMIT} mensagens desta demonstração atingido. Tente novamente amanhã.`);
+  }
+  usage.messages++;
+}
 
 function createSession(opts: { cliente?: string; modo?: Mode; autocritica?: boolean }): WebSession {
   // Descarta a sessão mais antiga quando o limite é atingido (servidor local, memória limitada).
@@ -150,6 +190,8 @@ async function handleMessage(req: IncomingMessage, res: ServerResponse): Promise
     );
   }
 
+  consumeDailyQuota();
+
   res.writeHead(200, {
     "content-type": "application/x-ndjson; charset=utf-8",
     "cache-control": "no-store",
@@ -188,8 +230,22 @@ async function handleMessage(req: IncomingMessage, res: ServerResponse): Promise
 }
 
 async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const url = new URL(req.url ?? "/", `http://${HOST}`);
+  const url = new URL(req.url ?? "/", "http://localhost");
   const key = `${req.method} ${url.pathname}`;
+
+  // Health check do provedor: sem senha e sem dados.
+  if (key === "GET /healthz") {
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+  if (!authorized(req)) {
+    res.writeHead(401, {
+      "www-authenticate": 'Basic realm="Aurora NovaPay (demonstracao)", charset="UTF-8"',
+      "content-type": "text/plain; charset=utf-8",
+    });
+    res.end("Acesso restrito: informe a senha da demonstração.");
+    return;
+  }
 
   switch (key) {
     case "GET /":
@@ -246,7 +302,8 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
 const server = createServer((req, res) => {
   route(req, res).catch((error: unknown) => {
     const status = error instanceof HttpError ? error.status : 500;
-    const message = error instanceof HttpError ? error.message : error instanceof Error ? error.message : "Erro interno.";
+    if (!(error instanceof HttpError)) console.error(error);
+    const message = error instanceof HttpError ? error.message : "Erro interno.";
     if (!res.headersSent) sendJson(res, status, { erro: message });
     else res.end();
   });
@@ -255,7 +312,11 @@ const server = createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`\nNovaPay · Aurora — interface web (políticas v${policies.versao})`);
   console.log(`modelo ${config.model} · auditor ${config.criticModel} · modo padrão ${config.mode}`);
-  console.log(`\n  ➜  http://localhost:${PORT}\n`);
+  if (PUBLIC) {
+    console.log(`\n  ➜  modo público em ${HOST}:${PORT} · senha exigida · limite diário ${DAILY_LIMIT || "sem limite"}\n`);
+  } else {
+    console.log(`\n  ➜  http://localhost:${PORT}\n`);
+  }
   console.log("Ctrl+C para encerrar.");
 });
 
