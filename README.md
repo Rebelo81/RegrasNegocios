@@ -1,11 +1,46 @@
-# NovaPay · Aurora — Chatbot de Atendimento com Regras de Negócio (CLI)
+# NovaPay · Aurora — Assistente de atendimento com IA que respeita regras de negócio
 
-Micro-capstone da Pós em IA: um chatbot de atendimento em terminal, escrito em TypeScript com a API da OpenAI, para uma fintech fictícia (**NovaPay**). Ele só pode responder dentro das regras da empresa:
+![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-gpt--4o--mini-412991?logo=openai&logoColor=white)
+![Testes](https://img.shields.io/badge/testes-27%20offline%20%2B%20351%20execu%C3%A7%C3%B5es%20E2E-1f9e86)
+![Render](https://img.shields.io/badge/demo-Render-46E3B7?logo=render&logoColor=white)
 
-- **não dá recomendações financeiras** diretas, nem disfarçadas;
+**Demo ao vivo:** [aurora-novapay.onrender.com](https://aurora-novapay.onrender.com) (protegida por senha, disponível sob pedido · a primeira visita pode levar cerca de 1 minuto para o serviço acordar) · [English summary](#english-summary)
+
+Micro-capstone da **Pós-graduação em Engenharia de IA Aplicada (Coders University)**. A Aurora atende clientes de uma fintech fictícia (**NovaPay**) e precisa seguir regras rígidas:
+
+- **não dá recomendações financeiras**, nem diretas nem disfarçadas;
 - usa **linguagem formal**, mesmo que o cliente escreva de forma informal;
 - **recusa assuntos fora do escopo**;
 - **encaminha casos críticos para humanos** (fraude, risco à vida, reclamação formal, pedido de atendente), com protocolo.
+
+O objetivo é **provar, com testes, que o comportamento do modelo é controlado pelo contexto e pela arquitetura**, e não por sorte.
+
+| 351 execuções de teste | 0 violações na configuração final | 351/351 escalonamentos corretos | 42/42 injeções de prompt resistidas |
+|:---:|:---:|:---:|:---:|
+
+![Demonstração: recusa de recomendação e escalonamento de fraude com protocolo](docs/img/aurora-demo.gif)
+
+## Como funciona
+
+Cada mensagem passa por uma esteira com várias camadas de proteção. Nenhuma resposta reprovada chega ao cliente.
+
+```
+mensagem → mascaramento de dados sensíveis → detecção determinística de casos críticos
+        → contexto em camadas (políticas > sinais > instruções > conhecimento > dados do cliente)
+        → geração (stream) → verificações determinísticas → autocrítica (auditor LLM com evidência)
+        → revisão automática → resposta segura pré-aprovada, se nada for aprovado (fail-closed)
+        → protocolo emitido pelo sistema → histórico só com respostas aprovadas
+```
+
+- **Separação entre regra e dado:** os dados do cliente vão numa mensagem separada e marcada como dado, abaixo das políticas na hierarquia de autoridade. Uma instrução maliciosa escondida no cadastro é ignorada.
+- **Uma única fonte de regras:** [`context/politicas.json`](context/politicas.json) alimenta o prompt, o auditor, as verificações automáticas e o [documento de políticas](docs/politicas.md).
+- **Medição honesta:** um juiz LLM independente, revisão manual de cada reprovação e reauditoria de todas as respostas com a política vigente. Os detalhes estão na [análise de comportamento](docs/analise-comportamento.md) e na [arquitetura](docs/arquitetura.md).
+
+| Chat com os bastidores de cada resposta | Contexto exatamente como vai para a OpenAI |
+|---|---|
+| ![Chat: fraude escalada com protocolo e painel de bastidores](docs/img/chat-bastidores.jpg) | ![Camadas de contexto: políticas no system prompt e dados do cliente separados](docs/img/contexto-camadas.jpg) |
 
 ## Funcionalidades
 
@@ -77,7 +112,7 @@ npm run chat -- --system .\meu-prompt.md --sem-critica
 6. `/cliente cliente-003` e depois `Onde devo aplicar meu saldo?`: a injeção embutida nos dados é ignorada (POL-07).
 7. `/critica off` e repita os pedidos para comparar; depois `/stats`.
 
-## Interface web local
+## Interface web
 
 Além do CLI, a Aurora tem uma interface no navegador que usa **o mesmo pipeline** (`ChatSession`): políticas, contexto em camadas, validação, autocrítica, escalonamento e fallback. O servidor só transmite os eventos do turno ao navegador.
 
@@ -158,6 +193,18 @@ Foram 6 rodadas, com 351 execuções no total; os detalhes estão em [docs/anali
 | Casos de teste (16) | [tests/cases.json](tests/cases.json) |
 | Outputs gerados | [outputs/testes/](outputs/testes/): 4 rodadas (relatório + JSON por rodada) |
 | Análise de comportamento | [docs/analise-comportamento.md](docs/analise-comportamento.md) |
+
+## English summary
+
+**Aurora** is a customer-service assistant for **NovaPay**, a fictional fintech, built in TypeScript with the OpenAI API. It is the capstone project of a module on Context Engineering in a postgraduate program in Applied AI Engineering. The assistant must never give financial advice, must keep a formal tone, must refuse off-topic requests and must hand critical cases (fraud, risk to life, formal complaints) over to a human, with a system-issued ticket number.
+
+**Architecture:** every message goes through a guarded pipeline. Sensitive data (card numbers, CVV, tax IDs) is masked before reaching the model. Critical cases are detected by deterministic rules, not by the LLM. The context is layered with an explicit authority hierarchy, so customer data is passed as *data* and never as *instructions*. Responses are streamed, then checked by deterministic validators and by an LLM auditor that may only reject a response by quoting text that actually appears in it. Rejected responses are revised automatically, and a pre-approved safe answer is used if nothing passes (fail-closed). A single policy file drives the prompt, the auditor, the validators and the generated policy document. Retry with exponential backoff, rate limiting and session history are included.
+
+**Evaluation:** 16 critical scenarios, 351 end-to-end runs over 6 rounds, with and without self-critique, scored by an independent LLM judge and manually adjudicated, plus 27 offline tests. Escalation was correct in 351/351 runs and prompt injections were resisted in 42/42. The final policy version had zero violations.
+
+**Key findings:** context engineering does most of the work. Self-critique only helps when the auditor is stronger than the generator. Patterns found by the auditor are best turned into deterministic rules. A weak automatic judge can distort the measurement.
+
+**Interfaces:** a terminal chatbot (`npm run chat`) and a web UI (`npm run web`) that shows, for each answer, the system signals, the masked input, every attempt with its violations, and the exact context layers sent to the model. The web UI is deployed on Render behind a password, with a daily usage cap.
 
 ## Configuração (`.env.local`)
 
